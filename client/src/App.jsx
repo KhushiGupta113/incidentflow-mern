@@ -1,121 +1,173 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import FilterBar from './components/FilterBar'
+import IncidentForm from './components/IncidentForm'
+import IncidentList from './components/IncidentList'
+import StatsBar from './components/StatsBar'
+import {
+  createIncident,
+  deleteIncident,
+  fetchIncidents,
+  fetchStats,
+  updateIncident,
+} from './services/api'
 import './App.css'
 
+const emptyStats = {
+  total: 0,
+  open: 0,
+  criticalActive: 0,
+  resolved: 0,
+}
+
+function getErrorMessage(error) {
+  return error.response?.data?.error || error.message || 'Something went wrong.'
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [incidents, setIncidents] = useState([])
+  const [stats, setStats] = useState(emptyStats)
+  const [filters, setFilters] = useState({ search: '', status: '', severity: '' })
+  const [editingIncident, setEditingIncident] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const requestId = useRef(0)
+
+  const loadDashboard = useCallback(async () => {
+    const currentRequest = ++requestId.current
+    setLoading(true)
+    setError('')
+
+    try {
+      const [incidentResponse, statsResponse] = await Promise.all([
+        fetchIncidents(filters),
+        fetchStats(),
+      ])
+      if (currentRequest !== requestId.current) return
+
+      setIncidents(incidentResponse.data)
+      setStats(statsResponse.data)
+    } catch (requestError) {
+      if (currentRequest === requestId.current) {
+        setError(getErrorMessage(requestError))
+      }
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false)
+    }
+  }, [filters])
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadDashboard()
+    })
+    return () => {
+      cancelled = true
+      requestId.current += 1
+    }
+  }, [loadDashboard])
+
+  const handleSave = async (values) => {
+    if (editingIncident) {
+      await updateIncident(editingIncident._id || editingIncident.id, values)
+    } else {
+      await createIncident(values)
+    }
+
+    setEditingIncident(null)
+    await loadDashboard()
+  }
+
+  const handleDelete = async (incident) => {
+    const confirmed = window.confirm(`Delete "${incident.title}"? This cannot be undone.`)
+    if (!confirmed) return
+
+    try {
+      await deleteIncident(incident._id || incident.id)
+      setEditingIncident((current) =>
+        current && (current._id || current.id) === (incident._id || incident.id)
+          ? null
+          : current,
+      )
+      await loadDashboard()
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <main className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="IncidentFlow home">
+          <span className="brand-mark" aria-hidden="true">i</span>
+          <span>incident<span className="brand-accent">flow</span></span>
+        </a>
+        <div className="topbar-meta">
+          <span className="live-indicator"><span /> Incident operations</span>
+          <button
+            className="button button-quiet"
+            type="button"
+            onClick={loadDashboard}
+            disabled={loading}
+          >
+            <span aria-hidden="true">↻</span> Refresh
+          </button>
         </div>
+      </header>
+
+      <section className="page-heading">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <p className="eyebrow">OVERVIEW</p>
+          <h1>Incident dashboard</h1>
+          <p className="page-subtitle">Stay on top of service health and keep your team moving.</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
+        <div className="updated-note">
+          <span className="updated-dot" />
+          Live incident data
         </div>
       </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {error && (
+        <div className="error-banner" role="alert">
+          <span className="error-icon" aria-hidden="true">!</span>
+          <span>{error}</span>
+          <button type="button" className="error-retry" onClick={loadDashboard}>Try again</button>
+        </div>
+      )}
+
+      <StatsBar stats={stats} loading={loading} />
+
+      <section className="workspace">
+        <div className="incident-panel">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">INCIDENTS</p>
+              <h2>All incidents <span className="count-pill">{incidents.length}</span></h2>
+            </div>
+          </div>
+          <FilterBar filters={filters} onChange={setFilters} />
+          <IncidentList
+            incidents={incidents}
+            loading={loading}
+            onEdit={setEditingIncident}
+            onDelete={handleDelete}
+          />
+        </div>
+
+        <aside className="form-panel">
+          <IncidentForm
+            key={editingIncident?._id || editingIncident?.id || 'new-incident'}
+            incident={editingIncident}
+            onSave={handleSave}
+            onCancel={() => setEditingIncident(null)}
+          />
+        </aside>
+      </section>
+
+      <footer className="app-footer">
+        <span>IncidentFlow</span>
+        <span>Clarity in every incident.</span>
+      </footer>
+    </main>
   )
 }
 
