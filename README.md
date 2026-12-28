@@ -51,17 +51,21 @@ Screenshots
 ## Screenshots
 
 ### Dashboard Overview
-![Dashboard](Screenshots/Dashboard.png)
+<img width="959" height="472" alt="Dashboard" src="https://github.com/user-attachments/assets/e3d923d4-f0ec-4d39-950a-a85f54e3beb2" />
+
 
 ### Incident List & Status Badges
-![Incident List](Screenshots/Incidentlist.png)
+<img width="953" height="475" alt="Screenshot 2026-12-29 025457" src="https://github.com/user-attachments/assets/6a4a24c4-b78a-4bc6-a6d1-6b529d4a369c" />
 
 ### Create / Edit Incident Form
-![Incident Form](Screenshots/Form.png)
+<img width="959" height="475" alt="Screenshot 2026-12-29 025503" src="https://github.com/user-attachments/assets/aba63853-32f6-43b7-a1de-c030a332012a" />
+
 
 ### MongoDB Persistence (Compass)
-![MongoDB 1](Screenshots/mongodb1.png)
-![MongoDB 2](Screenshots/mongodb2.png)
+<img width="738" height="533" alt="Screenshot 2026-12-29 025606" src="https://github.com/user-attachments/assets/1f73fb14-0e28-4b3b-9d7d-401c05c1cf11" />
+<img width="731" height="536" alt="Screenshot 2026-12-29 025625" src="https://github.com/user-attachments/assets/d395cf80-5e24-4a9e-a00c-74ff87af495a" />
+
+
 
 Prerequisites
 Node.js (v18+ recommended)
