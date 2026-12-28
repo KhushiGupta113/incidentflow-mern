@@ -22,6 +22,14 @@ const incidentSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    assignee: {
+      type: String,
+      trim: true,
+    },
+    rootCauseNotes: {
+      type: String,
+      trim: true,
+    },
   },
   { timestamps: true }
 );
